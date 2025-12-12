@@ -1,0 +1,2 @@
+# aifrend1regeneration
+テストです
