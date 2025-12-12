@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IBMゲーム - 最終統合デモ (成長ルートマップ版)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 共通スタイル */
+        body { 
+            margin: 0; 
+            padding: 0; 
+            height: 100vh;
+        }
+        .ibm-bg-dark { background-color: #161616;
+ }
+        .ibm-blue-text { color: #0f62fe; } /* テキストカラー用 */
+        .ibm-blue-bg { background-color: #0f62fe; } /* 背景カラー用 */
+        .ibm-bg { background-color: #f4f4f4;
+ }
+        .mobile-frame { width: 375px; height: 667px; } 
+
+        /* ★★★ 画面切り替えの核心：全ての画面を非表示にし、一つだけ表示する ★★★ */
+        .screen {
+            display: none; /* デフォルトで全て非表示 */
+            width: 375px; 
+            height: 667px; 
+            position: fixed; 
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5);
+            overflow: hidden; 
+        }
+
+        /* 起動時に表示すべきスタート画面のCSSルール */
+        body.initial-load #start-screen {
+            display: flex; 
+        }
+        
+        /* リクイズム用スタイル */
+        .game-lane-bg { background-color: #1c2833;
+ }
+        .quiz-overlay { background-color: rgba(0, 0, 0, 0.4); } 
+        .card-shadow { box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        .route-step {
+            position: relative;
+            padding-left: 3.5rem; 
+        }
+        .route-icon {
+            position: absolute;
+            left: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            color: white;
+            font-weight: bold;
+        }
+        /* コネクタライン */
+        .route-step:not(:last-child)::before {
+            content: '';
+            position: absolute;
+            left: 1.75rem;
+            top: 3.5rem;
+            bottom: -0.5rem;
+            width: 2px;
+            background-color: #d0d7de; 
+            z-index: 5;
+        }
+    </style>
+    
+    <link rel="manifest" href="./manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="IBMルート">
+    </head>
+<body class="ibm-bg-dark flex justify-center items-center min-h-screen initial-load"> 
+
+<div id="start-screen" class="screen bg-gray-900 flex flex-col justify-between items-center p-8 text-white">
+    <header class="text-center mt-12">
+        <div class="text-6xl mb-4">🌟</div> 
+        <h1 class="text-2xl font-bold mb-2">IBM Gamification Project</h1>
+        <p class="text-sm text-gray-500">統合デモ版</p>
+    </header>
+    
+    <main class="text-center w-full max-w-sm px-4">
+        <p class="mb-4 text-gray-400 text-sm">
+            これは、IBM SkillsBuildの学習をゲーム化（Gamification）したデモアプリです。
+        </p>
+        <div class="bg-gray-800 p-4 rounded-lg mb-8 shadow-inner text-left text-xs space-y-2">
+            <h3 class="text-white font-bold mb-1">【操作について】</h3>
+            <p class="text-yellow-300">
+                ✅ この後、アプリの概要説明に進みます。
+            </p>
+            <p class="text-yellow-300">
+                ✅ 説明を読んでから「ホーム画面へ」ボタンを押して下さい。
+            </p>
+        </div>
+        <button onclick="startApp()" 
+         class="py-3 px-10 bg-blue-600 text-white text-lg font-bold rounded-lg hover:bg-blue-700 transition shadow-xl">
+            スタート
+        </button>
+    </main>
+    
+    <footer class="text-center text-xs text-gray-500 mb-4">
+        &copy; 2025 IBM Project Demo
+    </footer>
+</div>
+
+
+<div id="home-screen" class="screen bg-white flex flex-col p-4">
+    <header class="text-center pb-4 border-b">
+        <h1 class="text-xl font-bold ibm-blue-text">アプリ ホーム</h1>
+        <p class="text-sm text-gray-500">ようこそ、〇〇君！</p>
+    </header>
+    
+    <main class="flex-grow py-4 space-y-4 overflow-y-auto">
+        
+        <div onclick="openCourseSelect()" class="bg-blue-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-blue-200 transition">
+            <h2 class="text-lg font-bold ibm-blue-text">📖 〇〇君の成長日記 (ルートマップ)</h2>
+            <p class="text-sm text-gray-600">ステージ分けされた学習ルートを辿ります。</p>
+        </div>
+        
+        <div onclick="openStoryScreen()" class="bg-indigo-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-indigo-200 transition">
+            <h2 class="text-lg font-bold text-indigo-700">📜 ストーリー・クイズ（学習コース連動）</h2>
+            <p class="text-sm text-gray-600">リクイズムとは別の、学習内容を噛み砕いたクイズです。</p>
+        </div>
+
+        <div onclick="openAdventure()" class="bg-green-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-green-200 transition">
+            <h2 class="text-lg font-bold text-green-700">⚔️ アドベンチャー（カードゲーム）</h2>
+            <p class="text-sm text-gray-600">外部ゲームに移動します。（戻るボタンで戻れます）</p>
+        </div>
+
+        <div onclick="openRhythQuizm()" class="bg-red-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-red-200 transition">
+            <h2 class="text-lg font-bold text-red-700">🎵 リクイズム (RhythQuizm)</h2>
+            <p class="text-sm text-gray-600">音ゲー×クイズで知識を試す！（スペースキー操作）</p>
+        </div>
+        
+        <div onclick="showScreen('extra-mission-screen')" class="bg-yellow-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-yellow-200 transition">
+            <h2 class="text-lg font-bold text-yellow-700">📝 課外ミッション（バッジ獲得）</h2>
+            <p class="text-sm text-gray-600">掲示板の回答を入力し、デジタルバッジを獲得！</p>
+        </div>
+        
+        <div onclick="openAboutSkillsBuild()" class="bg-gray-200 p-4 rounded-lg shadow-md cursor-pointer hover:bg-gray-300 transition">
+            <h2 class="text-lg font-bold text-gray-700">ℹ️ IBM SkillsBuildについて</h2>
+            <p class="text-sm text-gray-600">難しいところを噛み砕いて説明します。</p>
+        </div>
+        
+        
+        <div class="pt-4 border-t space-y-3">
+            <h2 class="text-md font-semibold text-gray-700">外部リンク・外部アプリ連携</h2>
+            <div class="flex space-x-2">
+                <button onclick="openExternalApp('music')" class="flex-1 py-2 bg-gray-200 text-sm rounded hover:bg-gray-300">🎵 音楽サイト</button>
+                <button onclick="openExternalApp('photo')" class="flex-1 py-2 bg-gray-200 text-sm rounded hover:bg-gray-300">🖼️ 写真収納</button>
+                <button onclick="openExternalApp('search')" class="flex-1 py-2 bg-gray-200 text-sm rounded hover:bg-gray-300">🔍 検索エンジン</button>
+            </div>
+        </div>
+        
+    </main>
+    
+    <footer class="mt-4 text-center text-xs text-gray-500 border-t pt-2">
+        <button onclick="window.open(IBM_SITE_URL, '_blank')" class="ibm-blue-text hover:text-blue-700">公式サイト</button> | 設定
+    </footer>
+</div>
+
+
+<div id="rhythm-game-screen" class="screen ibm-bg flex flex-col p-4">
+    <h1 class="text-2xl font-bold mb-4 ibm-blue-text text-center">🎵 リクイズム (RhythQuizm)</h1>
+    <p class="text-sm text-gray-600 mb-6 text-center">スペースキーを押してノーツを判定！</p>
+
+    <div id="game-container" class="relative w-full h-96 mx-auto game-lane-bg rounded-lg shadow-2xl overflow-hidden">
+        
+        <div id="note-lane" class="absolute w-full h-full">
+            <div id="judgment-line" class="absolute w-full h-2 bg-red-600" style="bottom: 70px; z-index: 5;"></div>
+        </div>
+        
+ 
+        <div class="absolute top-2 left-2 p-1 bg-black bg-opacity-70 rounded text-sm text-white font-mono" style="z-index: 20;">
+            <span id="score-display">SCORE: 0</span>
+        </div>
+        <div class="absolute top-2 right-2 p-1 bg-black bg-opacity-70 rounded text-sm text-white font-mono" style="z-index: 20;">
+            <span id="miss-display">QUIZ MISS: 0</span>
+        </div>
+
+        <div id="quiz-overlay" class="quiz-overlay absolute inset-0 flex flex-col justify-center 
+ items-center p-6 hidden" style="z-index: 30;">
+            <h2 id="quiz-text" class="text-white text-xl font-bold mb-6 text-center"></h2>
+            <div id="options-container" class="w-full max-w-xs">
+                </div>
+        </div>
+    </div>
+    <div class="mt-8 text-center">
+        <button id="rhythm-start-button" onclick="prepareRhythmGame()" 
+                class="py-3 px-8 
+ bg-green-500 text-white text-lg font-bold rounded-lg hover:bg-green-600 transition shadow-md">
+            リクイズム 開始準備
+        </button>
+        <button onclick="stopRhythmGame();
+ showScreen('home-screen');" class="block mt-4 text-center text-sm ibm-blue-text hover:text-blue-700 transition">ホームに戻る</button>
+    </div>
+</div>
+
+
+<div id="result-screen" class="screen bg-gray-900 bg-opacity-90 flex flex-col justify-center items-center p-6 hidden" style="z-index: 50;">
+    <h2 id="result-title" class="text-3xl font-bold mb-4 text-white" style="text-shadow: 0 0 10px #ffffff;">リザルト</h2>
+    
+    <div class="w-full max-w-xs space-y-3 p-4 bg-white rounded-lg shadow-xl">
+        <p class="flex justify-between font-semibold text-gray-700">最終スコア: <span id="final-score" class="ibm-blue-text"></span></p>
+        <p class="flex justify-between font-semibold text-gray-700">ミス回数: <span id="final-miss" class="text-red-500"></span></p>
+        <p class="flex justify-between font-semibold text-gray-700">ボス顔 (難易度): <span id="boss-mood"></span></p>
+   
+  </div>
+
+    <p id="result-message" class="text-xl mt-6 font-bold text-center text-yellow-300"></p>
+
+    <button onclick="showScreen('home-screen')" class="mt-8 py-2 px-6 bg-blue-600 text-white font-bold rounded hover:bg-blue-700 transition">ホームに戻る</button>
+</div>
+
+
+<div id="extra-mission-screen" class="screen bg-gray-100 flex flex-col p-4">
+    <header class="text-center pb-4 border-b">
+        <h1 class="text-xl font-bold text-yellow-700">📝 課外ミッション</h1>
+        <p class="text-sm text-gray-600">ポスターの回答を入力し、ポイントを獲得！</p>
+    </header>
+
+    <main class="flex-grow py-4 space-y-4">
+        <p class="text-sm text-gray-700 font-semibold">問：ポスターに掲示されていた秘密のキーワードは？</p>
+        <input type="text" id="mission-answer" placeholder="ここに回答を入力してください" class="w-full p-2 border rounded">
+   
+      
+        <button onclick="submitMissionAnswer()" class="w-full py-3 bg-yellow-500 text-white font-bold rounded hover:bg-yellow-600 transition">
+            回答を送信
+        </button>
+
+        <p id="mission-result-message" class="text-center font-bold mt-4"></p>
+    </main>
+
+    <footer class="mt-4 text-center text-xs text-gray-500 border-t pt-2">
+        <button onclick="showScreen('home-screen')" class="ibm-blue-text hover:text-blue-700">ホームに戻る</button>
+    </footer>
+</div>
+
+<div id="course-select-screen" class="screen bg-gray-100 flex flex-col relative overflow-hidden">
+    <header class="p-4 ibm-blue-bg text-white shadow-md sticky top-0 z-20">
+        <h1 class="text-xl font-bold">👦 〇〇君の学習成長ルートマップ</h1>
+        <p class="text-sm text-gray-200 mt-1">未来のテクノロジストになるための必修ルート</p>
+    </header>
+
+    <main id="learning-route-container" class="flex-grow p-4 overflow-y-auto space-y-4">
+        <p class="text-center text-gray-500">ルートマップを読み込み中...</p>
+    </main>
+
+    <footer class="p-3 bg-white border-t border-gray-200 text-center text-xs text-gray-500">
+        <button onclick="showScreen('home-screen')" class="ibm-blue-text hover:text-blue-700">ホームに戻る</button>
+    </footer>
+</div>
+
+<div id="story-screen" class="screen bg-gray-100 flex flex-col p-4">
+    <header class="text-center pb-4 border-b">
+        <h1 class="text-xl font-bold text-indigo-700">📜 ストーリー・クイズ</h1>
+        <p class="text-sm text-gray-600">学習コースを噛み砕いた解説とクイズ</p>
+    </header>
+
+    <main class="flex-grow py-4 space-y-4 overflow-y-auto">
+        <div class="text-center text-gray-500">
+            <p>ここにストーリーとクイズの内容が表示されます。</p>
+            <p>（実装予定）</p>
+        </div>
+    </main>
+
+    <footer class="mt-4 text-center text-xs text-gray-500 border-t pt-2">
+        <button onclick="showScreen('home-screen')" class="ibm-blue-text hover:text-blue-700">ホームに戻る</button>
+    </footer>
+</div>
+
+<div id="about-skillsbuild-screen" class="screen bg-gray-100 flex flex-col p-4">
+    <header class="text-center pb-4 border-b">
+        <h1 class="text-xl font-bold text-gray-700">ℹ️ IBM SkillsBuildについて</h1>
+        <p class="text-sm text-gray-600">学習内容やバッジ獲得の仕組み</p>
+    </header>
+
+    <main class="flex-grow py-4 space-y-6 overflow-y-auto">
+        
+        <div class="bg-white p-4 rounded-lg shadow-md">
+            <h2 class="font-bold text-lg mb-2 text-gray-800">1. SkillsBuildとは？</h2>
+            <p class="text-sm text-gray-600">
+                IBMが提供する無料のオンライン学習プラットフォームです。AI、クラウド、サイバーセキュリティなど、未来のテクノロジーに関するスキルを学ぶことができます。
+            </p>
+        </div>
+
+        <div class="bg-white p-4 rounded-lg shadow-md">
+            <h2 class="font-bold text-lg mb-2 text-gray-800">2. このアプリの目的</h2>
+            <p class="text-sm text-gray-600">
+                SkillsBuildの学習コースをより楽しく、ゲーム感覚で進められるようにするための補助アプリです。学習ルートマップの管理や、クイズ形式での知識定着をサポートします。
+            </p>
+        </div>
+        
+        <div class="pt-8 text-center">
+            <button onclick="showScreen('home-screen')" 
+                    class="py-3 px-10 bg-blue-600 text-white text-lg font-bold rounded-lg hover:bg-blue-700 transition shadow-xl">
+                ホーム画面へ
+            </button>
+        </div>
+    </main>
+
+    <footer class="mt-4 text-center text-xs text-gray-500 border-t pt-2">
+        <p>&copy; 2025 IBM Project Demo</p>
+    </footer>
+</div>
+
+<script>
+// ==============================================
+// 共通定数と画面切り替え関数
+// ==============================================
+
+// --- 外部サイトのURL定義 ---
+const IBM_SITE_URL = 'https://www.skillsbuild.org/login';
+// ★★★ 修正箇所: アドベンチャーゲームのURLを新しいものに差し替えました ★★★
+const ADVENTURE_URL = 'https://ikb2401461-svg.github.io/new-ibm-skilldbuild-game/';
+// ★★★ 修正終わり ★★★
+const MUSIC_SITE_URL = 'https://www.bensound.com/';
+const PHOTO_STORAGE_URL = 'https://www.flickr.com/';
+const SEARCH_ENGINE_URL = 'https://www.google.com/';
+
+// --- 学習コースデータ (前回統合コードから採用) ---
+const LEARNING_COURSES = [
+    { 
+        title: "最初のステップ", 
+        icon: "🚀", 
+        color: "bg-green-500", 
+        courses: [
+            { name: "中高生向けオススメ（迷ったらまずこれ!）", url: "https://students.yourlearning.ibm.com/activity/PLAN-AF38FA6E8659" },
+            { name: "ITリテラシー", url: "https://students.yourlearning.ibm.com/credential/CREDLY-1ab84a5d-63f5-480f-a3c7-c350132f3ccf" },
+            { name: "情報技術の基礎", url: "https://students.yourlearning.ibm.com/credential/CREDLY-3419c178-70ff-4f57-8d51-e92d646186ad" },
+        ]
+    },
+    { 
+        title: "コア技術の習得", 
+        icon: "💻", 
+        color: "bg-blue-500", 
+        courses: [
+            { name: "プログラミング", url: "https://students.yourlearning.ibm.com/recommended/aoi/TECHNICAL_SKILLS/CODING_AND_PROGRAMMING" },
+            { name: "Web開発の基礎", url: "https://students.yourlearning.ibm.com/recommended/aoi/TECHNICAL_SKILLS/WEB_DEVELOPMENT" },
+            { name: "アルゴリズムの基礎", url: "https://students.yourlearning.ibm.com/channel/CNL_LCB_1633090346979" },
+            { name: "UXデザインの基礎", url: "https://students.yourlearning.ibm.com/credential/CREDLY-ae2e453d-5311-41a0-be95-b217e0c4670f" },
+        ]
+    },
+    { 
+        title: "未来の専門家へ", 
+        icon: "💡", 
+        color: "bg-purple-500", 
+        courses: [
+            { name: "サイバーセキュリティ", url: "https://students.yourlearning.ibm.com/credential/CREDLY-77778888-9999-0000-1111-222233334444" },
+            { name: "ブロックチェーン技術", url: "https://students.yourlearning.ibm.com/channel/CNL_LCB_1568409227723" },
+        ]
+    }
+];
+
+// --- 効果音のロードと再生処理 ---
+let clickSound = new Audio('Shooting_03.mp3'); 
+let hitSound = new Audio('テクノ_03.mp3'); 
+let missSound = new Audio('Shooting_03.mp3'); 
+let currentQuizTimerInterval; // クイズ時間切れ用タイマー
+
+// 共通のボタンクリック音再生関数
+function playClickSound() {
+    clickSound.currentTime = 0;
+    clickSound.play().catch(e => console.log("Click sound play failed (User interaction needed?):", e));
+}
+
+// RhythQuizmの音源をwindowスコープで定義
+window.playRhythmHitSound = () => {
+    hitSound.currentTime = 0;
+    hitSound.play().catch(e => console.log("Hit sound play failed:", e));
+};
+
+window.playRhythmMissSound = () => {
+    missSound.currentTime = 0;
+    missSound.play().catch(e => console.log("Miss sound play failed:", e));
+};
+// -----------------------------------------------------------------
+
+
+// --- 共通変数 (変更なし) ---
+let totalUserPoints = 0; 
+let missionComplete = false;
+
+// --- 画面切り替え関数 (クリック音を追加) ---
+function showScreen(screenId) {
+    document.querySelectorAll('.screen').forEach(screen => {
+        screen.style.display = 'none';
+    });
+    const targetScreen = document.getElementById(screenId);
+    if (targetScreen) {
+        targetScreen.style.display = 'flex';
+    }
+
+    if (screenId !== 'rhythm-game-screen') {
+        stopRhythmGame(); 
+        document.removeEventListener('keydown', handleRhythmInput);
+        document.removeEventListener('click', handleRhythmInputMobile); 
+    }
+}
+
+function startApp() {
+    playClickSound(); // クリック音
+    // bodyタグからこのクラスを削除することで、CSSのスタート画面強制表示設定が解除される
+    document.body.classList.remove('initial-load'); 
+    
+    // 「IBM SkillsBuildについて」画面へ遷移 (ホーム画面への遷移ボタン付き)
+    showScreen('about-skillsbuild-screen'); 
+}
+
+function openCourseSelect() {
+    playClickSound(); // クリック音
+    showScreen('course-select-screen');
+}
+
+function openStoryScreen() {
+    playClickSound(); // クリック音
+    showScreen('story-screen');
+}
+
+function openAdventure() {
+    playClickSound(); // クリック音
+    alert("アドベンチャーゲームに移動します。終了後は画面内の「ホームに戻る」ボタンでここに戻れます。");
+    // ★修正済みのADVENTURE_URLを使用
+    window.open(ADVENTURE_URL, '_blank');
+}
+
+function openRhythQuizm() {
+    playClickSound(); // クリック音
+    showScreen('rhythm-game-screen');
+}
+
+function openAboutSkillsBuild() {
+    playClickSound(); // クリック音
+    showScreen('about-skillsbuild-screen');
+}
+
+function openExternalApp(type) {
+    playClickSound(); // クリック音
+    let url;
+    let message;
+    switch (type) {
+        case 'music':
+            url = MUSIC_SITE_URL;
+            message = "無料の音楽サイト（Bensound）を新しいタブで開きます。";
+            break;
+        case 'photo':
+            url = PHOTO_STORAGE_URL;
+            message = "写真収納アプリ（Flickr）を新しいタブで開きます。";
+            break;
+        case 'search':
+            url = SEARCH_ENGINE_URL;
+            message = "検索エンジン（Google）を新しいタブで開きます。";
+            break;
+        default:
+            return;
+    }
+    alert(message);
+    window.open(url, '_blank');
+}
+
+
+// --- 学習ルートマップ描画関数 (変更なし) ---
+function renderLearningRoute() {
+    const container = document.getElementById('learning-route-container');
+    if (!container) return; 
+
+    container.innerHTML = ''; // コンテナをクリア
+
+    LEARNING_COURSES.forEach((stage, stageIndex) => {
+        const stageHeader = document.createElement('h2');
+        stageHeader.className = `text-lg font-bold mt-6 mb-3 ibm-blue-text flex items-center`;
+        stageHeader.innerHTML = `<span class="text-xl mr-2">${stage.icon}</span> ${stage.title}`;
+        container.appendChild(stageHeader);
+
+        stage.courses.forEach((course, courseIndex) => {
+            const stepDiv = document.createElement('div');
+            const isLast = (stageIndex === LEARNING_COURSES.length - 1) && (courseIndex === stage.courses.length - 1);
+            
+            stepDiv.className = `route-step mb-4 ${isLast ? '' : 'pb-4'}`;
+            
+            stepDiv.innerHTML = `
+                <div class="route-icon ${stage.color} card-shadow">
+                    ${courseIndex + 1}
+                </div>
+                <div class="bg-white p-3 rounded-lg border border-gray-200 card-shadow">
+                    <p class="font-semibold text-gray-800 mb-2">${course.name}</p>
+                    <a href="${course.url}" target="_blank" class="w-full inline-block text-center py-2 text-sm ibm-blue-bg text-white rounded-md hover:bg-blue-600 transition transform active:scale-98">
+                        学習サイトへGO!
+                    </a>
+                </div>
+            `;
+            container.appendChild(stepDiv);
+        });
+    });
+}
+
+
+// --- 課外ミッションロジック (クリック音を追加) ---
+const MISSION_SECRET_KEY = 'SKILLSBUILD'; 
+
+function submitMissionAnswer() {
+    playClickSound(); // クリック音
+    const answerInput = document.getElementById('mission-answer');
+    const messageElement = document.getElementById('mission-result-message');
+    const answer = answerInput.value.toUpperCase().trim();
+    
+    if (missionComplete) {
+        messageElement.textContent = "✅ ミッションは既にクリア済みです！";
+        messageElement.className = "text-center font-bold mt-4 text-green-600";
+        return;
+    }
+
+    if (answer === MISSION_SECRET_KEY) {
+        const points = 500;
+        totalUserPoints += points;
+        missionComplete = true; 
+        messageElement.innerHTML = `🎉 正解です！ ${points} Ptを獲得しました！\n（累計: ${totalUserPoints} Pt）`;
+        messageElement.className = "text-center font-bold mt-4 text-green-600";
+        alert(`ミッションクリア！\n累計ポイントが${totalUserPoints} Ptになりました。`);
+    } else if (answer.length === 0) {
+        messageElement.textContent = "回答を入力してください。";
+        messageElement.className = "text-center font-bold mt-4 text-red-600";
+    } else {
+        messageElement.textContent = "❌ 不正解です。ポスターを再度確認しましょう。";
+        messageElement.className = "text-center font-bold mt-4 text-red-600";
+    }
+    answerInput.value = '';
+}
+
+
+// ==============================================
+// リクイズム (RhythQuizm) コアロジック (三連ノーツ、クイズ中断、時間制限)
+// ==============================================
+
+// --- [1] 定数とグローバル変数 ---
+const NOTE_SPEED_PIXELS = 1; // ノーツの移動速度 (1msあたり1px)
+const JUDGMENT_BOTTOM_PX = 70; // 判定ラインのボトムからの距離
+const JUDGMENT_TOLERANCE = 50; // 判定の許容範囲
+const LANE_WIDTH_PX = 375; // ゲームレーンの幅
+const NOTE_HEIGHT_PX = 20; // ノーツの高さ
+const NOTE_WIDTH_PX = 80; // ノーツの幅
+
+
+// --- QUIZ DATA (前回統合コードから採用) ---
+const QUIZ_DATA = [
+    { type: 'four', question: '1問目：クラウドコンピューティングの主な提供形態としてこの中で間違っているものは？', options: ['SaaS', 'CaaS', 'PaaS', 'laas'], correct: 1, score: 500, time: 15000 }, 
+    { type: 'four', question: '2問目：IBM Skills buildにおいての人工知能とは？', options: ['AI基礎知識', 'AIの倫理と活用', '実践とスキル', 'AIのプログラム解析'], correct: 1, score: 500, time: 30000 },
+    { type: 'four', question: '3問目：この中で実際にはない言語は？', options: ['html', 'scrept', 'java', 'Python'], correct: 1, score: 500, time: 45000 }, 
+    { type: 'four', question: '4問目：サイバーセキュリティにおいて攻撃方法でこの中にないものは？', options: ['マルウェア攻撃', 'DOS攻撃', 'バトデイ攻撃', 'インサイダー攻撃'], correct: 2, score: 500, time: 60000 }, 
+    { type: 'four', question: '5問目：データ分析において主なツールとしてこの中にないのは？', options: ['python', 'Excel', 'Numpy', 'PowerPoint'], correct: 3, score: 500, time: 75000 }, 
+    { type: 'four', question: '6問目：アルゴリズムの例として間違っているものは？', options: ['検索エンジン', 'ソーシャルメディア', '乗換案内アプリ', 'カレンダーアプリ'], correct: 1, score: 500, time: 90000 }, 
+    { type: 'four', question: '7問目：lotシステムにおいて通信プロトコルでないものは？', options: ['MQTT', 'REST', 'CoAP', 'Aris'], correct: 3, score: 500, time: 105000 }, 
+    { type: 'two', question: '8問目：[最終]IBM Skills buildの学習内容にビジネススキルは入っている？', options: ['YES', 'NO'], correct: 0, score: 1000, time: 120000 }
+];
+
+// --- NOTE PATTERN (前回統合コードから採用) ---
+const RHYTHM_NOTE_PATTERN = [
+    { time: 1000, lane: 'center' }, { time: 1500, lane: 'left' }, { time: 2000, lane: 'right' }, { time: 3500, lane: 'left' }, 
+    { time: 3750, lane: 'center' }, { time: 4000, lane: 'right' }, { time: 5000, lane: 'center' }, { time: 5200, lane: 'left' }, 
+    { time: 5400, lane: 'right' }, { time: 6000, lane: 'center' }, { time: 7000, lane: 'right' }, { time: 7500, lane: 'left' }, 
+    { time: 8000, lane: 'center' }, { time: 9000, lane: 'right' }, { time: 9500, lane: 'left' }, { time: 10000, lane: 'center' }, 
+    { time: 11000, lane: 'left' }, { time: 12000, lane: 'right' }, { time: 13000, lane: 'center' }, { time: 14000, lane: 'left' },
+    // 1問目クイズタイミング (15000ms)
+    { time: 16000, lane: 'right' }, { time: 16500, lane: 'center' }, { time: 17000, lane: 'left' }, { time: 18000, lane: 'right' }, 
+    { time: 19000, lane: 'left' }, { time: 20000, lane: 'center' }, { time: 21000, lane: 'right' }, { time: 22000, lane: 'left' }, 
+    { time: 23000, lane: 'center' }, { time: 24000, lane: 'right' }, { time: 25000, lane: 'left' }, { time: 26000, lane: 'center' },
+    { time: 27000, lane: 'right' }, { time: 28000, lane: 'left' }, { time: 29000, lane: 'center' },
+    // 2問目クイズタイミング (30000ms)
+    { time: 31000, lane: 'right' }, { time: 32000, lane: 'left' }, { time: 33000, lane: 'center' }, { time: 34000, lane: 'right' }, 
+    { time: 35000, lane: 'left' }, { time: 36000, lane: 'center' }, { time: 37000, lane: 'right' }, { time: 38000, lane: 'left' }, 
+    { time: 39000, lane: 'center' }, { time: 40000, lane: 'right' }, { time: 41000, lane: 'left' }, { time: 42000, lane: 'center' }, 
+    { time: 43000, lane: 'right' }, { time: 44000, lane: 'left' },
+    // 3問目クイズタイミング (45000ms)
+    { time: 46000, lane: 'center' }, { time: 47000, lane: 'right' }, { time: 48000, lane: 'left' }, { time: 49000, lane: 'center' },
+    { time: 50000, lane: 'right' }, { time: 51000, lane: 'left' }, { time: 52000, lane: 'center' }, { time: 53000, lane: 'right' }, 
+    { time: 54000, lane: 'left' }, { time: 55000, lane: 'center' }, { time: 56000, lane: 'right' }, { time: 57000, lane: 'left' }, 
+    { time: 58000, lane: 'center' }, { time: 59000, lane: 'right' },
+    // 4問目クイズタイミング (60000ms)
+    { time: 61000, lane: 'left' }, { time: 62000, lane: 'center' }, { time: 63000, lane: 'right' }, { time: 64000, lane: 'left' }, 
+    { time: 65000, lane: 'center' }, { time: 66000, lane: 'right' }, { time: 67000, lane: 'left' }, { time: 68000, lane: 'center' }, 
+    { time: 69000, lane: 'right' }, { time: 70000, lane: 'left' }, { time: 71000, lane: 'center' }, { time: 72000, lane: 'right' }, 
+    { time: 73000, lane: 'left' }, { time: 74000, lane: 'center' },
+    // 5問目クイズタイミング (75000ms)
+    { time: 76000, lane: 'right' }, { time: 77000, lane: 'left' }, { time: 78000, lane: 'center' }, { time: 79000, lane: 'right' }, 
+    { time: 80000, lane: 'left' }, { time: 81000, lane: 'center' }, { time: 82000, lane: 'right' }, { time: 83000, lane: 'left' },
+    { time: 84000, lane: 'center' }, { time: 85000, lane: 'right' }, { time: 86000, lane: 'left' }, { time: 87000, lane: 'center' }, 
+    { time: 88000, lane: 'right' }, { time: 89000, lane: 'left' },
+    // 6問目クイズタイミング (90000ms)
+    { time: 91000, lane: 'center' }, { time: 92000, lane: 'right' }, { time: 93000, lane: 'left' }, { time: 94000, lane: 'center' }, 
+    { time: 95000, lane: 'right' }, { time: 96000, lane: 'left' }, { time: 97000, lane: 'center' }, { time: 98000, lane: 'right' }, 
+    { time: 99000, lane: 'left' }, { time: 100000, lane: 'center' }, { time: 101000, lane: 'right' }, { time: 102000, lane: 'left' }, 
+    { time: 103000, lane: 'center' }, { time: 104000, lane: 'right' },
+    // 7問目クイズタイミング (105000ms)
+    { time: 106000, lane: 'left' }, { time: 107000, lane: 'center' }, { time: 108000, lane: 'right' }, { time: 109000, lane: 'left' }, 
+    { time: 110000, lane: 'center' }, { time: 111000, lane: 'right' }, { time: 112000, lane: 'left' }, { time: 113000, lane: 'center' }, 
+    { time: 114000, lane: 'right' }, { time: 115000, lane: 'left' }, { time: 116000, lane: 'center' }, { time: 117000, lane: 'right' },
+    { time: 118000, lane: 'left' }, { time: 119000, lane: 'center' },
+    // 最終クイズタイミング (120000ms)
+];
+
+
+// --- グローバル変数 (前回統合コードから採用) ---
+let gameContainer;
+let noteLane;
+let scoreDisplay;
+let missDisplay;
+let quizOverlay;
+let optionsContainer;
+let rhythmStartButton; 
+
+let totalScore = 0;
+let quizMissCount = 0; 
+let currentQuizNumber = 0;
+let isQuizActive = false;
+let isGameRunning = false;
+let gameLoopId;
+let quizTimerEvents = []; 
+let gameStartTime = 0; 
+let noteEvents = [];
+let quizTimerElement;
+
+
+// --- [2] ゲームの初期化と開始 ---
+
+function initializeGameElements() {
+    gameContainer = document.getElementById('game-container');
+    noteLane = document.getElementById('note-lane');
+    scoreDisplay = document.getElementById('score-display');
+    missDisplay = document.getElementById('miss-display');
+    quizOverlay = document.getElementById('quiz-overlay');
+    optionsContainer = document.getElementById('options-container');
+    rhythmStartButton = document.getElementById('rhythm-start-button'); 
+
+    // クイズ時間表示用の要素をQuizOverlay内に追加 (HTMLにないためここで作成)
+    if (quizOverlay && !document.getElementById('quiz-timer')) {
+        quizTimerElement = document.createElement('div');
+        quizTimerElement.id = 'quiz-timer';
+        quizTimerElement.className = 'absolute top-4 right-4 p-2 bg-red-700 text-white font-bold rounded-lg shadow-xl';
+        quizOverlay.appendChild(quizTimerElement);
+    } else {
+        quizTimerElement = document.getElementById('quiz-timer');
+    }
+
+    if (!rhythmStartButton) return; 
+
+    totalScore = 0;
+    quizMissCount = 0;
+    currentQuizNumber = 0;
+    isQuizActive = false;
+    isGameRunning = false;
+    // ノーツレーンをリセット
+    noteLane.innerHTML = '<div id="judgment-line" class="absolute w-full h-2 bg-red-600" style="bottom: 70px; z-index: 5;"></div>';
+    updateScoreDisplay();
+}
+
+function prepareRhythmGame() {
+    playClickSound(); // クリック音
+    initializeGameElements();
+    if (isGameRunning) return; 
+
+    // クイズイベントを初期化
+    quizTimerEvents = QUIZ_DATA.map((quiz, index) => ({
+        time: quiz.time,
+        quizIndex: index
+    }));
+    
+    // ★ノーツとクイズトリガーノーツを統合したイベントリストを作成
+    const quizNoteEvents = QUIZ_DATA.map((quiz, index) => ({ 
+        // クイズ発動の1秒前に赤ノーツが流れるように設定
+        time: quiz.time - 1000, 
+        lane: 'center', 
+        isQuizNote: true, 
+        quizIndex: index 
+    }));
+    
+    // 通常のノーツイベントとクイズ警告ノーツイベントを統合
+    const allEvents = [...RHYTHM_NOTE_PATTERN.map(n => ({ ...n, isQuizNote: false })), ...quizNoteEvents];
+    
+    // イベントを時間順にソートし、noteEventsに再格納
+    noteEvents = allEvents.sort((a, b) => a.time - b.time);
+
+
+    rhythmStartButton.textContent = 'リクイズム スタート！';
+    rhythmStartButton.onclick = startRhythmGame;
+    rhythmStartButton.style.display = 'block'; 
+
+    alert('準備ができましたら「スタート！」を押してノーツを流し始めてください。');
+}
+
+function startRhythmGame() {
+    if (isGameRunning) return;
+
+    isGameRunning = true;
+    rhythmStartButton.style.display = 'none'; 
+    
+    gameStartTime = performance.now();
+    gameLoop.lastTime = gameStartTime;
+    
+    document.addEventListener('keydown', handleRhythmInput);
+    document.addEventListener('click', handleRhythmInputMobile); 
+
+    gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+// --- [3] ゲームコアロジック (ノーツ生成と移動) ---
+
+function spawnNote(lanePosition = 'center', isQuizNote = false) {
+    if (!isGameRunning) return;
+    const note = document.createElement('div');
+    note.className = 'absolute rounded'; 
+    
+    let noteW = isQuizNote ? 30 : NOTE_WIDTH_PX;
+    let noteH = isQuizNote ? 30 : NOTE_HEIGHT_PX;
+    
+    note.style.width = `${noteW}px`;
+    note.style.height = `${noteH}px`;
+    
+    // ★ノーツの色を通常（緑）とクイズ（赤の球体）で分ける
+    if (isQuizNote) {
+        note.className += ' bg-red-500 rounded-full shadow-lg shadow-red-500/50';
+    } else {
+        note.className += ' bg-green-500'; 
+    }
+    
+    let leftPos;
+    // 3つのレーンにノーツを配置
+    if (lanePosition === 'left') {
+        leftPos = 40;
+    } else if (lanePosition === 'right') {
+        leftPos = LANE_WIDTH_PX - 40 - noteW;
+    } else { // center
+        leftPos = (LANE_WIDTH_PX / 2) - (noteW / 2);
+    }
+
+    note.style.left = `${leftPos}px`; 
+    note.style.top = `${-noteH}px`; // 画面外からスタート
+    note.dataset.missed = 'false';
+    note.dataset.lane = lanePosition; 
+    note.dataset.isQuizNote = isQuizNote ? 'true' : 'false'; // クイズノーツフラグ
+    
+    noteLane.appendChild(note);
+}
+
+function gameLoop(currentTime) {
+    if (!isGameRunning) return;
+    
+    const deltaTime = currentTime - (gameLoop.lastTime || currentTime);
+    gameLoop.lastTime = currentTime;
+    const gameTime = currentTime - gameStartTime;
+
+    const notes = noteLane.querySelectorAll('div:not(#judgment-line)');
+    notes.forEach(note => {
+        if (note.dataset.missed === 'true' || isQuizActive) return; // クイズ中はノーツを停止
+
+        const currentTop = parseFloat(note.style.top);
+        // 16msごとに移動速度を調整 (FPS依存を軽減)
+        note.style.top = `${currentTop + (NOTE_SPEED_PIXELS * (deltaTime / 16))}px`; 
+
+        const laneHeight = gameContainer.clientHeight;
+        const noteHeight = note.dataset.isQuizNote === 'true' ? 30 : NOTE_HEIGHT_PX;
+
+        // 判定ラインを通り過ぎたかチェック
+        if (currentTop + noteHeight > laneHeight - JUDGMENT_BOTTOM_PX + JUDGMENT_TOLERANCE) {
+            if (note.dataset.missed === 'false') {
+                missedNote(note);
+            }
+        }
+    });
+
+    // ノーツ生成
+    if (!isQuizActive && noteEvents.length > 0) {
+        const nextEvent = noteEvents[0];
+        if (gameTime >= nextEvent.time) { 
+            noteEvents.shift();
+            spawnNote(nextEvent.lane, nextEvent.isQuizNote);
+        }
+    }
+
+    // クイズのタイミングチェック (quizTimerEventsの時間で発動させる)
+    if (!isQuizActive && quizTimerEvents.length > 0 && gameTime >= quizTimerEvents[0].time) {
+        const nextQuiz = quizTimerEvents.shift();
+        currentQuizNumber = nextQuiz.quizIndex + 1;
+        startQuiz(currentQuizNumber);
+    }
+
+    // ゲーム終了判定 (最後のクイズの後にノーツが流れ終わったら)
+    if (gameTime > QUIZ_DATA[QUIZ_DATA.length - 1].time + 5000) { 
+        if (currentQuizNumber === QUIZ_DATA.length) {
+            gameOverCheck(true); // 最終クイズが完了したらリザルトへ
+        }
+    }
+
+    gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+
+// --- [4] 入力と判定 (ヒット音を追加) ---
+function handleRhythmInput(e) {
+    if (e.code !== 'Space' || e.repeat) return;
+    if (!isGameRunning || isQuizActive) return; 
+    
+    processHit();
+}
+
+function handleRhythmInputMobile(e) {
+    // 画面内をタップした際にも反応させる
+    if (!isGameRunning || isQuizActive) return;
+    
+    // ゲームコンテナ内のみ反応させる（クイズノーツはタップで消えるようにしない）
+    if (gameContainer.contains(e.target)) {
+        e.preventDefault();
+        processHit();
+    }
+}
+
+function processHit() {
+    let hitNote = null;
+    let bestDistance = Infinity;
+
+    const laneHeight = gameContainer.clientHeight;
+    // 判定ラインの中心Y座標
+    const judgmentPoint = laneHeight - JUDGMENT_BOTTOM_PX - (NOTE_HEIGHT_PX / 2); 
+
+    const notes = noteLane.querySelectorAll('div:not(#judgment-line)');
+    notes.forEach(note => {
+        // 通常のノーツ（isQuizNoteではないもの）のみ判定
+        if (note.dataset.missed === 'true' || note.dataset.isQuizNote === 'true') return; 
+
+        const currentTop = parseFloat(note.style.top);
+        const noteCenterY = currentTop + (NOTE_HEIGHT_PX / 2);
+        const distance = Math.abs(noteCenterY - judgmentPoint);
+
+        if (distance < JUDGMENT_TOLERANCE && distance < bestDistance) {
+            bestDistance = distance;
+            hitNote = note;
+        }
+    });
+
+    if (hitNote) {
+        hitNote.remove();
+        updateScore(100);
+        window.playRhythmHitSound(); // ★ヒット音再生
+    }
+}
+
+function missedNote(note) { 
+    if(note.dataset.isQuizNote === 'true') {
+        note.remove(); // クイズノーツは見逃したら即削除（リズム判定はしない）
+        return;
+    }
+    window.playRhythmMissSound(); // ★ミス音再生
+    note.dataset.missed = 'true';
+    note.style.backgroundColor = 'gray';
+    setTimeout(() => note.remove(), 500);
+}
+
+
+// --- [5] クイズロジック (ヒット/ミス音を追加) ---
+function createOptions(quiz) {
+    optionsContainer.innerHTML = '';
+    quiz.options.forEach((option, index) => {
+        const isFinalBoss = (quiz.type === 'two' && index === 1);
+        const button = document.createElement('button');
+        button.textContent = option;
+        button.className = 'w-full py-2 mb-3 rounded text-white font-semibold shadow transition ' + (isFinalBoss ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-600 hover:bg-blue-700');
+        button.onclick = () => submitAnswer(index, quiz);
+        optionsContainer.appendChild(button);
+    });
+}
+
+function startQuiz(quizNumber) {
+    if (isQuizActive) return;
+    isQuizActive = true;
+    const quizIndex = quizNumber - 1;
+    const quiz = QUIZ_DATA[quizIndex];
+    const quizTimeLimit = quiz.time; // クイズの時間制限(ms)
+    
+    document.getElementById('quiz-text').textContent = `Q${quizNumber}: ${quiz.question}`;
+    createOptions(quiz);
+    quizOverlay.classList.remove('hidden');
+
+    // 画面上に残っている全てのクイズノーツを強制的に削除
+    noteLane.querySelectorAll('div[data-is-quiz-note="true"]').forEach(note => note.remove());
+
+    // ★★★ クイズ時間制限の実装 ★★★
+    let timeLeft = Math.floor(quizTimeLimit / 1000);
+    quizTimerElement.textContent = `残り時間: ${timeLeft}s`;
+
+    currentQuizTimerInterval = setInterval(() => {
+        timeLeft--;
+        if (quizTimerElement) {
+             quizTimerElement.textContent = `残り時間: ${timeLeft}s`;
+        }
+        if (timeLeft <= 0) {
+            clearInterval(currentQuizTimerInterval);
+            // 時間切れは不正解扱い (-1)
+            submitAnswer(-1, quiz); 
+        }
+    }, 1000);
+}
+
+function submitAnswer(selectedIndex, quiz) {
+    if (!isQuizActive) return; 
+
+    // 時間切れタイマーを停止
+    if (currentQuizTimerInterval) {
+        clearInterval(currentQuizTimerInterval);
+        currentQuizTimerInterval = null;
+    }
+
+    isQuizActive = false;
+    
+    const isCorrect = (selectedIndex === quiz.correct);
+    const feedbackText = document.getElementById('quiz-text');
+    const originalText = feedbackText.textContent;
+
+    if (isCorrect) {
+        updateScore(quiz.score);
+        feedbackText.textContent = '🎉 正解！ポイントUP！';
+        window.playRhythmHitSound(); // ★正解音再生
+    } else {
+        quizMissCount++;
+        // 不正解 or 時間切れ
+        const deduction = Math.min(quiz.score, 500); // 最大500点減点
+        updateScore(-deduction);
+        feedbackText.textContent = (selectedIndex === -1) ? '⏰ 時間切れ... ポイントDOWN...' : '❌ 不正解... ポイントDOWN...';
+        window.playRhythmMissSound(); // ★不正解音再生
+    }
+
+    // クイズオーバーレイを一時的にフィードバックカラーにする
+    quizOverlay.classList.remove('quiz-overlay');
+    quizOverlay.classList.add('bg-opacity-90', isCorrect ? 'bg-green-700' : 'bg-red-700');
+    optionsContainer.innerHTML = ''; 
+
+    setTimeout(() => {
+        // 元に戻す
+        quizOverlay.classList.add('hidden');
+        quizOverlay.classList.add('quiz-overlay');
+        quizOverlay.classList.remove('bg-opacity-90', 'bg-green-700', 'bg-red-700');
+        feedbackText.textContent = originalText; 
+        
+        // ミス回数が規定値を超えたら強制終了 (3回ミスで終了)
+        if (quizMissCount >= 3) {
+             gameOverCheck(false); 
+        }
+        
+    }, 1500); // 1.5秒間フィードバックを表示
+}
+
+// --- [6] 最終判定とゲーム終了 (リザルト画面表示) ---
+function gameOverCheck(gameCompleted) {
+    stopRhythmGame();
+
+    // 最終ボス顔のロジックはall_in_one8.htmlに合わせる
+    const finalQuestionIsCorrect = gameCompleted; 
+    const isFinalBossAngry = !finalQuestionIsCorrect;
+    const requiredMisses = isFinalBossAngry ? 2 : 3; 
+    const isSuccess = quizMissCount <= requiredMisses;
+    
+    const resultTitle = document.getElementById('result-title');
+    const finalScore = document.getElementById('final-score');
+    const finalMiss = document.getElementById('final-miss');
+    const bossMood = document.getElementById('boss-mood');
+    const resultMessage = document.getElementById('result-message');
+
+    finalScore.textContent = totalScore;
+    finalMiss.textContent = `${quizMissCount}回`;
+
+    if (isSuccess) {
+        resultTitle.textContent = '🎉 ステージクリア！';
+        resultTitle.style.color = 'lime';
+        resultTitle.style.textShadow = '0 0 10px #00ff00';
+        resultMessage.textContent = '次のステージへ進めます！よくできました！';
+        resultMessage.className = 'text-xl mt-6 font-bold text-center text-green-400';
+    } else {
+        resultTitle.textContent = '😢 ステージ失敗...';
+        resultTitle.style.color = 'red';
+        resultTitle.style.textShadow = '0 0 10px #ff0000';
+        resultMessage.textContent = 'ミス回数が多すぎました。学習に戻りましょう！';
+        resultMessage.className = 'text-xl mt-6 font-bold text-center text-red-400';
+    }
+
+    if (isFinalBossAngry) {
+        bossMood.textContent = '😠 怒った顔 ';
+        bossMood.style.color = 'red';
+    } else {
+        bossMood.textContent = '😊 優しい顔 '
+        bossMood.style.color = 'blue';
+    }
+    
+    showScreen('result-screen');
+}
+
+
+// --- [7] UI更新と終了処理 ---
+function updateScoreDisplay() {
+    if(scoreDisplay) scoreDisplay.textContent = `SCORE: ${totalScore}`;
+    if(missDisplay) missDisplay.textContent = `QUIZ MISS: ${quizMissCount}`;
+}
+
+function updateScore(amount) {
+    totalScore += amount;
+    totalUserPoints += amount; // 共通変数も更新
+    updateScoreDisplay();
+}
+
+function stopRhythmGame() {
+    isGameRunning = false;
+    cancelAnimationFrame(gameLoopId);
+    document.removeEventListener('keydown', handleRhythmInput);
+    document.removeEventListener('click', handleRhythmInputMobile); 
+
+    // クイズタイマーを停止
+    if (currentQuizTimerInterval) {
+        clearInterval(currentQuizTimerInterval);
+        currentQuizTimerInterval = null;
+    }
+    
+    if(noteLane) noteLane.innerHTML = '<div id="judgment-line" class="absolute w-full h-2 bg-red-600" style="bottom: 70px; z-index: 5;"></div>'; 
+    if(quizOverlay) quizOverlay.classList.add('hidden');
+    if(rhythmStartButton) {
+        rhythmStartButton.style.display = 'block'; 
+        rhythmStartButton.textContent = 'リクイズム 開始準備';
+        rhythmStartButton.onclick = prepareRhythmGame;
+    }
+}
+
+// 起動時の初期処理
+window.onload = function() {
+    // 1. リクイズムの要素初期化を実行
+    initializeGameElements(); 
+    // 2. 学習ルートマップを生成
+    renderLearningRoute(); 
+    // 3. PWA Service Worker 登録
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').then(registration => {
+          // console.log('SW registered: ', registration);
+        }).catch(registrationError => {
+          // console.log('SW registration failed: ', registrationError);
+        });
+      });
+    }
+    
+    // bodyのinitial-loadクラスにより、起動時は #start-screen が表示されます。
+};
+// =============================================
+</script>
+</body>
+</html>
